@@ -74,7 +74,7 @@ def test_reactions_comments_withdrawal_and_republication_preserve_private_artwor
     assert changed['reaction_counts'] == {'heart': 0, 'like': 0, 'sad': 1}
     assert client.post(path + '/reaction', json={'reaction': 'sad'}).json()['my_reaction'] is None
     assert client.post(path + '/reaction', json={'reaction': 'like'}).status_code == 200
-    assert client.post(path + '/comments', json={'text': '고마운 그림이네요'}).status_code == 200
+    assert client.post(path + '/comments', json={'text': 'agree'}).status_code == 200
     assert len(client.get(path + '/comments').json()) == 1
     assert client.delete(path).status_code == 404
     switch_user(person)
@@ -82,7 +82,7 @@ def test_reactions_comments_withdrawal_and_republication_preserve_private_artwor
     assert all(p['id'] != post_id for p in client.get('/feed').json())
     assert client.get(path + '/image').status_code == 404
     assert client.get(path + '/comments').status_code == 404
-    assert client.post(path + '/comments', json={'text': '늦은 댓글'}).status_code == 404
+    assert client.post(path + '/comments', json={'text': 'listen'}).status_code == 404
     assert client.post(path + '/reaction', json={'reaction': 'heart'}).status_code == 404
     with Db() as db:
         original = db.get(Diary, diary)
@@ -99,11 +99,13 @@ def test_auth_and_validation_for_all_publication_operations(person):
     post = publish(diary).json()
     path = f"/posts/{post['id']}"
     assert client.post(path + '/comments', json={'text': '  '}).status_code == 422
+    assert client.post(path + '/comments', json={'text': '일반 텍스트 댓글'}).status_code == 422
+    assert client.post(path + '/comments', json={'text': 'boil'}).status_code == 200
     assert client.post(path + '/reaction', json={'reaction': 'unknown'}).status_code == 422
     app.dependency_overrides.clear()
     for method, url, body in [('GET', '/feed', None), ('POST', '/posts', {'diary_id': diary, 'title': '제목'}),
                               ('GET', path+'/image', None), ('GET', path+'/comments', None),
-                              ('POST', path+'/comments', {'text':'댓글'}), ('POST', path+'/reaction', {'reaction':'heart'}),
+                              ('POST', path+'/comments', {'text':'listen'}), ('POST', path+'/reaction', {'reaction':'heart'}),
                               ('DELETE', path, None)]:
         assert client.request(method, url, json=body).status_code == 401
 
